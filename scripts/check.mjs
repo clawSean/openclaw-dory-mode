@@ -1,0 +1,24 @@
+import { readFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+
+const files = ["src/core.js", "src/config.js", "src/index.js", "scripts/apply-live-config.mjs"];
+for (const file of files) {
+  const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
+  if (result.status !== 0) {
+    process.stderr.write(result.stderr || result.stdout);
+    process.exit(result.status || 1);
+  }
+}
+
+const manifest = JSON.parse(await readFile("openclaw.plugin.json", "utf8"));
+const pkg = JSON.parse(await readFile("package.json", "utf8"));
+if (manifest.id !== "dory-mode") throw new Error("manifest id must be dory-mode");
+if (manifest.activation?.onStartup !== true) throw new Error("chat commands require onStartup activation");
+if (!manifest.activation?.onCommands?.includes("dory") || !manifest.activation?.onCommands?.includes("nemo")) {
+  throw new Error("manifest must declare both chat commands");
+}
+if (!pkg.openclaw?.extensions?.includes("./src/index.js")) {
+  throw new Error("package must expose src/index.js to OpenClaw");
+}
+
+console.log("Dory static checks passed.");

@@ -1,0 +1,18 @@
+{
+  "id": "dory-mode",
+  "name": "Dory Mode",
+  "version": "0.1.0",
+  "description": "Switch a Telegram conversation between Nemo and a fresh, forgetful Dory agent.",
+  "activation": {
+    "onStartup": true,
+    "onCommands": [
+      "dory",
+      "nemo"
+    ]
+  },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  }
+}

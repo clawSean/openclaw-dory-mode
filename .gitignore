@@ -1,0 +1,27 @@
+# Floor docs are private-by-default.
+/AGENTS.md
+/CLAUDE.md
+/VISION.md
+/STATUS.md
+/LOG.md
+/DECISIONS.md
+/CONTRIBUTING.md
+/ROADMAP.md
+/rollouts/
+/RESOURCES.md
+/resources/
+/BASELINE_PLUGIN_AUDIT.md
+/doryspace/openclaw-workspace-state.json
+
+# Secrets, dependencies, and scratch.
+.env
+.env.*
+!.env.example
+*.secret
+*.pem
+secrets/
+node_modules/
+coverage/
+tmp/
+scratch/
+.DS_Store

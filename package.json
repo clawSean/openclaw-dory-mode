@@ -1,0 +1,34 @@
+{
+  "name": "openclaw-dory-mode",
+  "version": "0.1.0",
+  "description": "Fresh-session Dory mode for an OpenClaw Telegram agent.",
+  "type": "module",
+  "license": "MIT",
+  "author": "clawSean",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/clawSean/openclaw-dory-mode.git"
+  },
+  "keywords": [
+    "openclaw",
+    "plugin",
+    "telegram",
+    "agents",
+    "session-routing"
+  ],
+  "scripts": {
+    "check": "node scripts/check.mjs",
+    "test": "node scripts/check.mjs && node --test test/*.test.js"
+  },
+  "openclaw": {
+    "extensions": [
+      "./src/index.js"
+    ],
+    "runtimeExtensions": [
+      "./src/index.js"
+    ]
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
