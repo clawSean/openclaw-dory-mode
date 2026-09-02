@@ -10,6 +10,20 @@ for (const file of files) {
   }
 }
 
+const runtimeEntry = await readFile("src/index.js", "utf8");
+if (!runtimeEntry.includes("getSessionBindingService")) {
+  throw new Error("runtime entry must use the current session binding service");
+}
+for (const removedExport of [
+  "createConversationBindingRecord",
+  "resolveConversationBindingRecord",
+  "unbindConversationBindingRecord",
+]) {
+  if (runtimeEntry.includes(removedExport)) {
+    throw new Error(`runtime entry still references removed SDK export: ${removedExport}`);
+  }
+}
+
 const manifest = JSON.parse(await readFile("openclaw.plugin.json", "utf8"));
 const pkg = JSON.parse(await readFile("package.json", "utf8"));
 if (manifest.id !== "dory-mode") throw new Error("manifest id must be dory-mode");

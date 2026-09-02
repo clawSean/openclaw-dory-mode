@@ -1,16 +1,13 @@
-import {
-  createConversationBindingRecord,
-  resolveConversationBindingRecord,
-  unbindConversationBindingRecord,
-} from "openclaw/plugin-sdk/conversation-runtime";
+import { getSessionBindingService } from "openclaw/plugin-sdk/conversation-runtime";
 
 import { createDoryModeController } from "./core.js";
 
 export default function register(api) {
+  const bindingService = getSessionBindingService();
   const controller = createDoryModeController({
-    createBinding: createConversationBindingRecord,
-    resolveBinding: resolveConversationBindingRecord,
-    unbindBinding: unbindConversationBindingRecord,
+    createBinding: (input) => bindingService.bind(input),
+    resolveBinding: (conversation) => bindingService.resolveByConversation(conversation),
+    unbindBinding: (input) => bindingService.unbind(input),
   });
 
   api.registerCommand({
