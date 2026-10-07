@@ -12,6 +12,7 @@
 /resources/
 /BASELINE_PLUGIN_AUDIT.md
 /doryspace/openclaw-workspace-state.json
+/guestspace/openclaw-workspace-state.json
 
 # Secrets, dependencies, and scratch.
 .env
