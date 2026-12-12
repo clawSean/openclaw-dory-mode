@@ -2,7 +2,7 @@
   "id": "dory-mode",
   "name": "Dory Mode",
   "version": "0.1.0",
-  "description": "Switch Sean chats to isolated guest Nemo, or Nemo Telegram chats to Dory.",
+  "description": "Switch Sean chats to Nemo, or Nemo Telegram chats to Dory.",
   "activation": {
     "onStartup": true,
     "onCommands": [
@@ -14,6 +14,33 @@
   "configSchema": {
     "type": "object",
     "additionalProperties": false,
-    "properties": {}
+    "properties": {
+      "migrateNemoConversations": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "channel",
+            "accountId",
+            "conversationId"
+          ],
+          "properties": {
+            "channel": {
+              "type": "string"
+            },
+            "accountId": {
+              "type": "string"
+            },
+            "conversationId": {
+              "type": "string"
+            },
+            "parentConversationId": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
   }
 }

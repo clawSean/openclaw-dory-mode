@@ -1,11 +1,9 @@
 import { randomUUID as nodeRandomUUID } from "node:crypto";
-import { realpathSync } from "node:fs";
-import path from "node:path";
 
 export const DORY_AGENT_ID = "dory";
 export const NEMO_TELEGRAM_ACCOUNT_ID = "nemo";
 export const DORY_IDLE_TIMEOUT_MS = 48 * 60 * 60 * 1000;
-export const GUEST_NEMO_AGENT_ID = "nemo-guest";
+export const NEMO_AGENT_ID = "nemo";
 export const SEAN_AGENT_ID = "mainelobster";
 
 function asText(value) {
@@ -115,67 +113,29 @@ export function isDoryBinding(record) {
   );
 }
 
-export function isGuestNemoBinding(record) {
-  return Boolean(
-    record &&
-      asText(record.targetSessionKey).startsWith(`agent:${GUEST_NEMO_AGENT_ID}:`) &&
-      record.metadata?.boundBy === "dory-mode" &&
-      record.metadata?.guestNemoMode === true,
-  );
+export function isNemoBinding(record) {
+  return Boolean(record && record.metadata?.boundBy === "dory-mode" && (
+    (asText(record.targetSessionKey).startsWith("agent:nemo:") && record.metadata?.nemoMode === true) ||
+    (asText(record.targetSessionKey).startsWith("agent:nemo-guest:") && record.metadata?.guestNemoMode === true)
+  ));
 }
 
-function pathsAreDisjoint(first, second) {
-  if (!first || !second) return false;
-  if (!path.isAbsolute(first) || !path.isAbsolute(second)) return false;
-  const canonical = (value) => {
-    try {
-      return realpathSync(value);
-    } catch {
-      return path.resolve(value);
-    }
-  };
-  const a = canonical(first);
-  const b = canonical(second);
-  const contains = (parent, child) => {
-    const relative = path.relative(parent, child);
-    return !relative || (relative !== ".." && !relative.startsWith(`..${path.sep}`));
-  };
-  return !contains(a, b) && !contains(b, a);
+export function isNemoConfigured(config) {
+  const nemo = config?.agents?.entries?.nemo;
+  return Boolean(nemo?.workspace && nemo?.agentDir && nemo?.model?.primary);
 }
 
-export function isGuestNemoConfigured(config) {
-  const entries = config?.agents?.entries;
-  const guest = entries?.[GUEST_NEMO_AGENT_ID];
-  const privateNemo = entries?.nemo;
-  const denied = guest?.tools?.deny;
-  const search = guest?.memory?.search;
-  const searchDisabled = search?.enabled === false;
-  const legacyPolicy = searchDisabled &&
-    (guest?.tools?.alsoAllow ?? []).every((tool) => ["web_search", "web_fetch", "pdf"].includes(tool)) &&
-    ["memory_search", "memory_get", "read", "exec"].every((tool) => denied?.includes(tool));
-  const workspacePolicy = search?.enabled === true &&
-    Array.isArray(search.sources) && search.sources.length === 1 && search.sources[0] === "memory" &&
-    Array.isArray(search.extraPaths) && search.extraPaths.length === 0 &&
-    search.experimental?.sessionMemory === false &&
-    (guest?.tools?.alsoAllow ?? []).every((tool) => [
-      "web_search", "web_fetch", "pdf", "read", "write", "edit", "apply_patch",
-      "memory_search", "memory_get", "message",
-    ].includes(tool)) &&
-    ["exec", "process", "gateway", "openclaw", "nodes", "lobster", "llm-task"].every((tool) => denied?.includes(tool));
-  return Boolean(
-    guest?.workspace &&
-      guest?.agentDir &&
-      guest?.model?.primary &&
-      privateNemo?.workspace &&
-      privateNemo?.agentDir &&
-      pathsAreDisjoint(privateNemo.workspace, guest.workspace) &&
-      pathsAreDisjoint(privateNemo.agentDir, guest.agentDir) &&
-      guest.tools?.profile === "minimal" &&
-      guest.tools?.fs?.workspaceOnly === true &&
-      !guest.tools?.allow &&
-      Array.isArray(denied) &&
-      (legacyPolicy || workspacePolicy),
-  );
+// One-time operator-selected route migration. Never reads or copies transcripts.
+export async function migrateNemoBinding(service, conversation) {
+  const current = await service.resolveByConversationAsync(conversation);
+  if (!isNemoBinding(current) || !current.targetSessionKey.startsWith("agent:nemo-guest:")) return false;
+  const targetSessionKey = current.targetSessionKey.replace("agent:nemo-guest:", "agent:nemo:");
+  const metadata = { ...current.metadata, agentId: NEMO_AGENT_ID, label: "Nemo", nemoMode: true };
+  delete metadata.guestNemoMode;
+  const result = await service.bind({ targetSessionKey, targetKind: "session", conversation,
+    placement: "current", metadata });
+  if (result?.targetSessionKey !== targetSessionKey) throw new Error("Nemo migration not confirmed");
+  return true;
 }
 
 function resolveSurface(ctx) {
@@ -274,37 +234,37 @@ export function createNemoChatController({
       if (conversation.channel === "telegram" && conversation.accountId === NEMO_TELEGRAM_ACCOUNT_ID) {
         return { text: "🐠 Use /nemo here to leave Dory mode." };
       }
-      if (!isGuestNemoConfigured(ctx.config)) {
-        return { text: "🐠 Guest Nemo isn't configured yet; this chat stayed with Sean." };
+      if (!isNemoConfigured(ctx.config)) {
+        return { text: "🐠 Nemo isn't configured yet; this chat stayed with Sean." };
       }
 
       const current = await resolveBinding(conversation);
-      if (isGuestNemoBinding(current)) return { text: "🐠 Already swimming with Nemo. Use /sean to switch back." };
+      if (isNemoBinding(current)) return { text: "🐠 Already swimming with Nemo. Use /sean to switch back." };
       if (current) return { text: "🐠 This chat has another active binding. Leave it before switching to Nemo." };
       if (asText(ctx.agentId) !== SEAN_AGENT_ID) {
         return { text: "🐠 /nemo switches Sean chats only; this chat wasn't changed." };
       }
 
       const activationId = asText(randomUUID()).toLowerCase().replace(/[^a-z0-9-]/g, "");
-      if (!activationId) throw new Error("Guest Nemo activation did not produce a usable session id");
-      const sessionKey = `agent:${GUEST_NEMO_AGENT_ID}:nemo:${activationId}`;
+      if (!activationId) throw new Error("Nemo activation did not produce a usable session id");
+      const sessionKey = `agent:${NEMO_AGENT_ID}:nemo:${activationId}`;
       const record = await createBinding({
         targetSessionKey: sessionKey,
         targetKind: "session",
         conversation,
         placement: "current",
         metadata: {
-          agentId: GUEST_NEMO_AGENT_ID,
-          label: "Nemo (guest)",
+          agentId: NEMO_AGENT_ID,
+          label: "Nemo",
           boundBy: "dory-mode",
-          guestNemoMode: true,
+          nemoMode: true,
           activationId,
         },
       });
       if (!record || record.targetSessionKey !== sessionKey) {
-        throw new Error("OpenClaw did not confirm the guest Nemo conversation binding");
+        throw new Error("OpenClaw did not confirm the Nemo conversation binding");
       }
-      return { text: "🐠 Nemo's here. This is a separate guest Nemo, with no access to JPop's private context. Use /sean to switch back." };
+      return { text: "🐠 Nemo's here. Use /sean to switch back." };
     },
 
     async exit(ctx = {}) {
@@ -314,16 +274,16 @@ export function createNemoChatController({
         return { text: "🦞 /sean works in Sean chats, not Nemo's Telegram bot." };
       }
       const current = await resolveBinding(conversation);
-      if (!isGuestNemoBinding(current)) {
-        return { text: "🦞 This chat isn't switched to guest Nemo." };
+      if (!isNemoBinding(current)) {
+        return { text: "🦞 This chat isn't switched to Nemo." };
       }
       const removed = await unbindBinding({
         bindingId: current.bindingId,
         scope: current.conversation,
-        reason: "guest-nemo-exit",
+        reason: "nemo-exit",
       });
       if (!Array.isArray(removed) || !removed.some((record) => record.bindingId === current.bindingId)) {
-        throw new Error("OpenClaw did not confirm removal of the guest Nemo binding");
+        throw new Error("OpenClaw did not confirm removal of the Nemo binding");
       }
       return { text: "🦞 Back to Sean." };
     },

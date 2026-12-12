@@ -8,11 +8,11 @@ Dory Mode registers three authenticated commands:
 
 - `/dory` starts a fresh Dory session on Nemo's Telegram account.
 - `/nemo` exits Dory on Nemo's Telegram account. In ordinary Sean Telegram or
-  iMessage chats, it switches the whole conversation to a separate guest Nemo.
-- `/sean` removes only the guest Nemo binding and returns that conversation to
+  iMessage chats, it switches the whole conversation to the same Nemo agent used by its own bot.
+- `/sean` removes only the Nemo binding and returns that conversation to
   its configured Sean route.
 
-Each activation gets a unique session key, so an old Dory or guest Nemo session
+Each activation gets a unique session key, so an old Dory or Nemo session
 is never resumed by a new switch. Binding expiry follows the channel's runtime
 idle policy. A `ttlMs` requested by the older Dory command is not enforced by
 the current Telegram adapter; do not assume a 48-hour rollover.
@@ -20,15 +20,14 @@ the current Telegram adapter; do not assume a 48-hour rollover.
 ## Design
 
 - Uses native runtime conversation bindings; no parallel router or scheduler.
-- Guest Nemo works in Sean-owned Telegram DMs/groups/topics and iMessage
+- Nemo works in Sean-owned Telegram DMs/groups/topics and iMessage
   DMs/groups. A group switch changes the route for the entire group.
-- Guest Nemo needs its own configured agent entry, workspace, and agent directory.
-  The command fails closed if that isolated entry is missing or unsafe.
-- Guest Nemo supports workspace-confined files, guest-owned memory search and
+- One `nemo` agent, workspace and memory scope serves both entry points.
+  Old guest conversation bindings can be migrated through the supported binding service.
+- Nemo supports workspace-confined files, Nemo-owned memory search and
   authorized messaging. Shell, process control and host administration stay denied.
   Memory indexes workspace memory files only, with no extra paths or session corpus.
-  It never routes guests to an owner-private Nemo agent. The legacy read-only guest
-  profile remains accepted during rollout.
+  Existing private memory archives are preserved outside the shared workspace.
 - Switching refuses to replace an unrelated active conversation binding.
 - Inherits normal OpenClaw sender authorization; the plugin adds no user list.
 - Keeps the agent's model in OpenClaw config, not in its identity files.
@@ -40,10 +39,10 @@ the current Telegram adapter; do not assume a 48-hour rollover.
 - `src/index.js` — OpenClaw command registration.
 - `src/core.js` — conversation resolution and binding controller.
 - `src/config.js` — legacy Dory config transformation used by the initial rollout.
-- `src/guest-config.js` — pure, idempotent guest-agent config transformation;
+- `src/nemo-config.js` — pure, idempotent Nemo config config transformation;
   it does not write or activate live config.
 - `doryspace/` — minimal, model-agnostic Dory workspace.
-- `guestspace/` — separate guest Nemo workspace with no copied private memory.
+- `nemospace/` — canonical shared Nemo workspace.
 - `test/` — focused positive and negative tests.
 
 ## Validation
@@ -56,6 +55,6 @@ openclaw config validate
 
 Changing the plugin's source does not activate new commands in a running
 Gateway. OpenClaw's external-source `plugins reload dory-mode` path can replace
-this plugin without restarting the Gateway; adding the guest agent to config
+this plugin without restarting the Gateway; changing the agent configuration
 is a separate, reviewable operation. This repository contains no channel
 tokens, user IDs, or private conversation fixtures.

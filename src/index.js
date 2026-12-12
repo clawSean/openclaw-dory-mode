@@ -1,6 +1,6 @@
 import { getSessionBindingService } from "openclaw/plugin-sdk/session-binding-runtime";
 
-import { createDoryModeController, createNemoChatController } from "./core.js";
+import { createDoryModeController, createNemoChatController, migrateNemoBinding } from "./core.js";
 
 export default function register(api) {
   const bindingService = getSessionBindingService();
@@ -9,8 +9,18 @@ export default function register(api) {
     resolveBinding: (conversation) => bindingService.resolveByConversationAsync(conversation),
     unbindBinding: (input) => bindingService.unbind(input),
   };
+  api.registerService({
+    id: "nemo-route-consolidation",
+    async start() {
+      for (const conversation of api.pluginConfig?.migrateNemoConversations ?? []) {
+        const migrated = await migrateNemoBinding(bindingService, conversation);
+        api.logger?.info?.(`[dory-mode] Nemo route consolidation: ${migrated ? "migrated" : "already settled"} ${conversation.conversationId}`);
+      }
+    },
+    stop() {},
+  });
   const dory = createDoryModeController(bindings);
-  const guestNemo = createNemoChatController(bindings);
+  const nemo = createNemoChatController(bindings);
 
   api.registerCommand({
     name: "dory",
@@ -23,23 +33,23 @@ export default function register(api) {
 
   api.registerCommand({
     name: "nemo",
-    description: "Leave Dory on Nemo's bot, or switch a Sean chat to guest Nemo",
+    description: "Leave Dory on Nemo's bot, or switch a Sean chat to Nemo",
     channels: ["telegram", "imessage"],
     acceptsArgs: false,
     requireAuth: true,
     handler: (ctx) =>
       ctx.channel === "telegram" && ctx.accountId === "nemo"
         ? dory.exit(ctx)
-        : guestNemo.enter(ctx),
+        : nemo.enter(ctx),
   });
 
   api.registerCommand({
     name: "sean",
-    description: "Return a guest Nemo chat to Sean",
+    description: "Return a Nemo chat to Sean",
     channels: ["telegram", "imessage"],
     acceptsArgs: false,
     requireAuth: true,
-    handler: (ctx) => guestNemo.exit(ctx),
+    handler: (ctx) => nemo.exit(ctx),
   });
 
   api.logger?.info?.("[dory-mode] Loaded: /dory, /nemo, and /sean");

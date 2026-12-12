@@ -12,7 +12,7 @@
 /resources/
 /BASELINE_PLUGIN_AUDIT.md
 /doryspace/openclaw-workspace-state.json
-/guestspace/openclaw-workspace-state.json
+/nemospace/openclaw-workspace-state.json
 
 # Secrets, dependencies, and scratch.
 .env
@@ -27,6 +27,6 @@ tmp/
 scratch/
 .DS_Store
 
-# Runtime guest memory must never be published.
-guestspace/MEMORY.md
-guestspace/memory/
+# Runtime Nemo memory must never be published.
+nemospace/MEMORY.md
+nemospace/memory/

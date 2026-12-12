@@ -7,30 +7,15 @@ import {
   createDoryModeController,
   createNemoChatController,
   isDoryBinding,
-  isGuestNemoBinding,
-  isGuestNemoConfigured,
+  isNemoBinding,
+  isNemoConfigured,
   resolveIMessageConversation,
   resolveTelegramConversation,
 } from "../src/core.js";
 
-const guestConfig = {
-  agents: {
-    entries: {
-      nemo: { workspace: "/private/nemo", agentDir: "/private/agents/nemo" },
-      "nemo-guest": {
-        workspace: "/guest/nemo",
-        agentDir: "/guest/agents/nemo",
-        model: { primary: "local/example" },
-        memory: { search: { enabled: false } },
-        tools: {
-          profile: "minimal",
-          fs: { workspaceOnly: true },
-          deny: ["memory_search", "memory_get", "read", "exec"],
-        },
-      },
-    },
-  },
-};
+const guestConfig = { agents: { entries: { nemo: {
+  workspace: "/shared/nemo", agentDir: "/state/nemo", model: { primary: "local/example" }
+} } } };
 
 function seanContext(overrides = {}) {
   return {
@@ -191,7 +176,7 @@ test("resolves installed iMessage DM and group command shapes to their routing i
   assert.equal(resolveIMessageConversation(seanContext({ to: "garbage", from: "also garbage" })), null);
 });
 
-test("guest Nemo binding is fresh, isolated, and scoped to the current chat", async () => {
+test("Nemo binding is fresh, isolated, and scoped to the current chat", async () => {
   const created = [];
   const controller = createNemoChatController({
     randomUUID: () => "ONE",
@@ -203,14 +188,14 @@ test("guest Nemo binding is fresh, isolated, and scoped to the current chat", as
     unbindBinding: async () => [],
   });
   const result = await controller.enter(seanContext());
-  assert.match(result.text, /separate guest Nemo/);
-  assert.equal(created[0].targetSessionKey, "agent:nemo-guest:nemo:one");
+  assert.match(result.text, /Nemo's here/);
+  assert.equal(created[0].targetSessionKey, "agent:nemo:nemo:one");
   assert.equal(created[0].conversation.conversationId, "+15555550123");
-  assert.equal(created[0].metadata.guestNemoMode, true);
+  assert.equal(created[0].metadata.nemoMode, true);
   assert.equal(created[0].ttlMs, undefined);
 });
 
-test("guest Nemo also handles an ordinary Sean Telegram chat", async () => {
+test("Nemo also handles an ordinary Sean Telegram chat", async () => {
   let bound;
   const controller = createNemoChatController({
     createBinding: async (input) => (bound = { bindingId: "b-1", ...input }),
@@ -224,7 +209,7 @@ test("guest Nemo also handles an ordinary Sean Telegram chat", async () => {
   assert.equal(bound?.conversation.conversationId, "1234");
 });
 
-test("guest Nemo refuses unsafe config, non-Sean routes, and unrelated bindings", async () => {
+test("Nemo refuses unsafe config, non-Sean routes, and unrelated bindings", async () => {
   let binds = 0;
   let current = null;
   const controller = createNemoChatController({
@@ -233,10 +218,8 @@ test("guest Nemo refuses unsafe config, non-Sean routes, and unrelated bindings"
     unbindBinding: async () => [],
   });
   const unsafe = structuredClone(guestConfig);
-  unsafe.agents.entries["nemo-guest"].workspace = "/private/nemo/guest";
-  assert.equal(isGuestNemoConfigured(unsafe), false);
-  unsafe.agents.entries["nemo-guest"].workspace = "/private";
-  assert.equal(isGuestNemoConfigured(unsafe), false);
+  delete unsafe.agents.entries.nemo.model;
+  assert.equal(isNemoConfigured(unsafe), false);
   assert.match((await controller.enter(seanContext({ config: unsafe }))).text, /isn't configured/);
   current = { bindingId: "other", targetSessionKey: "agent:other:session:x" };
   assert.match((await controller.enter(seanContext())).text, /another active binding/);
@@ -245,12 +228,12 @@ test("guest Nemo refuses unsafe config, non-Sean routes, and unrelated bindings"
   assert.equal(binds, 0);
 });
 
-test("/sean removes only the guest Nemo binding in its channel/account", async () => {
+test("/sean removes only the Nemo binding in its channel/account", async () => {
   const record = {
     bindingId: "b-1",
-    targetSessionKey: "agent:nemo-guest:nemo:one",
+    targetSessionKey: "agent:nemo:nemo:one",
     conversation: { channel: "imessage", accountId: "default", conversationId: "+15555550123" },
-    metadata: { boundBy: "dory-mode", guestNemoMode: true },
+    metadata: { boundBy: "dory-mode", nemoMode: true },
   };
   let unbindInput;
   const controller = createNemoChatController({
@@ -258,12 +241,12 @@ test("/sean removes only the guest Nemo binding in its channel/account", async (
     resolveBinding: async () => record,
     unbindBinding: async (input) => { unbindInput = input; return [record]; },
   });
-  assert.equal(isGuestNemoBinding(record), true);
+  assert.equal(isNemoBinding(record), true);
   assert.match((await controller.exit(seanContext())).text, /Back to Sean/);
   assert.deepEqual(unbindInput, {
     bindingId: "b-1",
     scope: record.conversation,
-    reason: "guest-nemo-exit",
+    reason: "nemo-exit",
   });
 });
 

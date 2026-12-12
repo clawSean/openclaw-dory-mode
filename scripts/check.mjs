@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 
-const files = ["src/core.js", "src/config.js", "src/guest-config.js", "src/index.js", "scripts/apply-live-config.mjs"];
+const files = ["src/core.js", "src/config.js", "src/nemo-config.js", "src/index.js", "scripts/apply-live-config.mjs"];
 for (const file of files) {
   const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
   if (result.status !== 0) {
