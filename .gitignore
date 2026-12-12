@@ -26,3 +26,7 @@ coverage/
 tmp/
 scratch/
 .DS_Store
+
+# Runtime guest memory must never be published.
+guestspace/MEMORY.md
+guestspace/memory/

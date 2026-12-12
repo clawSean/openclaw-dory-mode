@@ -24,8 +24,11 @@ the current Telegram adapter; do not assume a 48-hour rollover.
   DMs/groups. A group switch changes the route for the entire group.
 - Guest Nemo needs its own configured agent entry, workspace, and agent directory.
   The command fails closed if that isolated entry is missing or unsafe.
-- Guest Nemo's policy disables memory search and private filesystem tools; it
-  never routes guests to an owner-private Nemo agent.
+- Guest Nemo supports workspace-confined files, guest-owned memory search and
+  authorized messaging. Shell, process control and host administration stay denied.
+  Memory indexes workspace memory files only, with no extra paths or session corpus.
+  It never routes guests to an owner-private Nemo agent. The legacy read-only guest
+  profile remains accepted during rollout.
 - Switching refuses to replace an unrelated active conversation binding.
 - Inherits normal OpenClaw sender authorization; the plugin adds no user list.
 - Keeps the agent's model in OpenClaw config, not in its identity files.

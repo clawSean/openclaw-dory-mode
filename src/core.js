@@ -148,7 +148,20 @@ export function isGuestNemoConfigured(config) {
   const guest = entries?.[GUEST_NEMO_AGENT_ID];
   const privateNemo = entries?.nemo;
   const denied = guest?.tools?.deny;
-  const searchDisabled = guest?.memory?.search?.enabled === false;
+  const search = guest?.memory?.search;
+  const searchDisabled = search?.enabled === false;
+  const legacyPolicy = searchDisabled &&
+    (guest?.tools?.alsoAllow ?? []).every((tool) => ["web_search", "web_fetch", "pdf"].includes(tool)) &&
+    ["memory_search", "memory_get", "read", "exec"].every((tool) => denied?.includes(tool));
+  const workspacePolicy = search?.enabled === true &&
+    Array.isArray(search.sources) && search.sources.length === 1 && search.sources[0] === "memory" &&
+    Array.isArray(search.extraPaths) && search.extraPaths.length === 0 &&
+    search.experimental?.sessionMemory === false &&
+    (guest?.tools?.alsoAllow ?? []).every((tool) => [
+      "web_search", "web_fetch", "pdf", "read", "write", "edit", "apply_patch",
+      "memory_search", "memory_get", "message",
+    ].includes(tool)) &&
+    ["exec", "process", "gateway", "openclaw", "nodes", "lobster", "llm-task"].every((tool) => denied?.includes(tool));
   return Boolean(
     guest?.workspace &&
       guest?.agentDir &&
@@ -160,10 +173,8 @@ export function isGuestNemoConfigured(config) {
       guest.tools?.profile === "minimal" &&
       guest.tools?.fs?.workspaceOnly === true &&
       !guest.tools?.allow &&
-      (guest.tools?.alsoAllow ?? []).every((tool) => ["web_search", "web_fetch", "pdf"].includes(tool)) &&
       Array.isArray(denied) &&
-      ["memory_search", "memory_get", "read", "exec"].every((tool) => denied.includes(tool)) &&
-      searchDisabled,
+      (legacyPolicy || workspacePolicy),
   );
 }
 
