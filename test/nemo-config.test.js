@@ -12,6 +12,9 @@ test("one Nemo retains model and identity while removing duplicate config", () =
   assert.equal(result.agents.entries.nemo.tools.fs.workspaceOnly, true);
   assert.ok(result.agents.entries.nemo.tools.deny.includes("exec"));
   assert.ok(result.agents.entries.nemo.tools.alsoAllow.includes("message"));
+  assert.ok(result.agents.entries.nemo.tools.alsoAllow.includes("image_generate"));
+  assert.deepEqual(result.agents.entries.nemo.skills, ["web-use", "weather", "diagram-maker", "mermaid", "creative-project"]);
+  assert.equal(result.agents.entries.nemo.skillsLimits.maxSkillsPromptChars, 6000);
   assert.deepEqual(result.agents.entries.nemo.memory.search.sources, ["memory"]);
   assert.deepEqual(applyNemoConfig(result, { workspace: "/shared/nemo" }), result);
   assert.ok(source.agents.entries["nemo-guest"]);

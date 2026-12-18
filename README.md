@@ -25,7 +25,8 @@ the current Telegram adapter; do not assume a 48-hour rollover.
 - One `nemo` agent, workspace and memory scope serves both entry points.
   Old guest conversation bindings can be migrated through the supported binding service.
 - Nemo supports workspace-confined files, Nemo-owned memory search and
-  authorized messaging. Shell, process control and host administration stay denied.
+  authorized messaging, public web/PDF research, image generation, and a compact
+  creative/diagram skill set. Shell, process control and host administration stay denied.
   Memory indexes workspace memory files only, with no extra paths or session corpus.
   Existing private memory archives are preserved outside the shared workspace.
 - Switching refuses to replace an unrelated active conversation binding.
