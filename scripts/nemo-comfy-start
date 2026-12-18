@@ -1,0 +1,3 @@
+#!/bin/sh
+set -eu
+exec /bin/sh "$HOME/.openclaw/agents/mainelobster/agent/workshop-skills/comfyui/scripts/start-comfy-v1.sh"
